@@ -1823,11 +1823,22 @@ Used by `org-node-extract-subtree' and `org-node-refile'."
 
 (defcustom org-node-extract-leave-link-in-source t
   "Whether to insert a link to the just-extracted subtree.
-The link would be placed at the end of the parent entry.
+
+If t, place the link as a line of text at the end of the parent entry.
+
+If the symbol `logbook', record it instead as an entry in the parent\='s
+log drawer, where Org also puts notes (see `org-log-into-drawer'):
+
+  - Created [[id:ID][Title]] [2025-02-21 Fri 14:39]
+
+In both cases it is an ordinary link, so the new file gets a backlink
+to the parent.
 
 Used by `org-node-extract-subtree'."
-  :type 'boolean
-  :package-version '(org-node . "3.6.0"))
+  :type '(radio (const :tag "Line at end of parent entry" t)
+                (const :tag "Entry in parent's LOGBOOK drawer" logbook)
+                (const :tag "No link" nil))
+  :package-version '(org-node . "3.19.0"))
 
 (defcustom org-node-extract-add-inherited-tags t
   "Add all tags that had been inherited in the original context.
@@ -1938,13 +1949,19 @@ creation-date as more truthful or useful than today\\='s date.
           (unless (bound-and-true-p org-capture-mode) ;; idk if it can be sane
             (save-excursion
               (goto-char source-parent)
-              (goto-char (org-entry-end-position))
-              (open-line 1)
-              (insert "\n"
-                      (format-time-string
-                       (format "%s Created " (or crtime (org-node-time-stamp t t))))
-                      (org-link-make-string (concat "id:" id) title)
-                      "\n"))))))
+              (if (eq org-node-extract-leave-link-in-source 'logbook)
+                  (org-node--add-to-log-drawer
+                   (concat "- Created "
+                           (org-link-make-string (concat "id:" id) title)
+                           " "
+                           (or crtime (org-node-time-stamp t t))))
+                (goto-char (org-entry-end-position))
+                (open-line 1)
+                (insert "\n"
+                        (format-time-string
+                         (format "%s Created " (or crtime (org-node-time-stamp t t))))
+                        (org-link-make-string (concat "id:" id) title)
+                        "\n")))))))
     (when org-node-stay-in-source-buffer
       (switch-to-buffer (marker-buffer source)))
     (set-marker source-parent nil)
@@ -3228,6 +3245,35 @@ Then undo the flags that marked them as modified."
         (cl-assert (and (bolp) (eolp)))
         (delete-line)
         (org-remove-empty-drawer-at (point))))))
+
+(defun org-node--log-drawer-name ()
+  "Return name of the drawer where Org puts notes in current entry.
+Like function `org-log-into-drawer', so it respects the
+LOG_INTO_DRAWER property, but fall back on \"LOGBOOK\" instead of nil."
+  (or (org-log-into-drawer) "LOGBOOK"))
+
+(defun org-node--add-to-log-drawer (line &optional create-where)
+  "Insert LINE into the drawer where Org puts notes in current entry.
+Create the drawer if needed, see `org-node-narrow-to-drawer-create'
+for the meaning of CREATE-WHERE.
+
+Like Org does with notes, put LINE at the top of the drawer if
+`org-log-states-order-reversed' is non-nil, else at the bottom.
+Do not touch any other line in the drawer."
+  (save-excursion
+    (save-restriction
+      (org-node-narrow-to-drawer-create (org-node--log-drawer-name)
+                                        create-where)
+      (let ((indent (make-string (current-indentation) ?\s)))
+        (cond ((string-blank-p (buffer-string))
+               (delete-region (point-min) (point-max))
+               (insert indent line))
+              (org-log-states-order-reversed
+               (goto-char (point-min))
+               (insert indent line "\n"))
+              (t
+               (goto-char (point-max))
+               (insert "\n" indent line)))))))
 
 ;; Org ships no general tool to find/create a drawer, so roll our own.
 ;; There's a trick used by org-super-links: temporarily set
