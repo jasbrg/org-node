@@ -400,7 +400,7 @@ Basic commands:
 - =org-node-add-ref=
 - =org-node-refile=
   - Does two technically different things: either move a subtree into some node it prompts you for, or if you press RET with no input, extract the subtree into a new file (similarly to =org-roam-extract-subtree=)
-  - If point is before the first heading, refile the whole file instead: the file-level node becomes a subtree (its =#+title= becomes the heading, =#+filetags= become tags, and the ID and other properties are kept), then the emptied file is offered for deletion.  Handy for moving quick notes into a bigger file.
+  - If point is before the first heading, refile the whole file instead: the file-level node becomes a subtree (its =#+title= becomes the heading, =#+filetags= become tags, and the ID and other properties are kept), then the source file is deleted.  Handy for moving quick notes into a bigger file.
 - =org-node-seq-dispatch=
   - Browse node series -- see README
 - =org-node-nodeify-entry=

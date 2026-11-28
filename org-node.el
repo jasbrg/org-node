@@ -72,6 +72,7 @@
 (declare-function consult--grep "ext:consult")
 (declare-function consult--grep-make-builder "ext:consult")
 (declare-function consult--ripgrep-make-builder "ext:consult")
+(declare-function org-align-tags "org")
 (declare-function org-at-heading-p "org")
 (declare-function org-back-to-heading "org")
 (declare-function org-back-to-heading-or-point-min "org")
@@ -79,6 +80,7 @@
 (declare-function org-capture-get "org-capture")
 (declare-function org-capture-put "org-capture")
 (declare-function org-collect-keywords "org")
+(declare-function org-current-level "org")
 (declare-function org-cut-subtree "org")
 (declare-function org-end-of-meta-data "org")
 (declare-function org-entry-end-position "org")
@@ -94,6 +96,7 @@
 (declare-function org-get-heading "org")
 (declare-function org-get-tags "org")
 (declare-function org-get-title "org")
+(declare-function org-get-valid-level "org")
 (declare-function org-id-add-location "org-id")
 (declare-function org-id-find "org-id")
 (declare-function org-id-get-create "org-id")
@@ -1961,8 +1964,8 @@ creation-date as more truthful or useful than today\\='s date.
   "Prompt for a node and refile the tree at point into it.
 
 If point is before the first heading, refile the whole file instead:
-the file-level node becomes a subtree in the chosen node, and the file
-left behind is emptied and offered for deletion.
+the file-level node becomes a subtree in the chosen node, and the
+source file is deleted.
 See `org-node-refile-file' for details.
 
 Exiting the prompt with a blank input calls `org-node-extract-subtree'."
@@ -2116,9 +2119,9 @@ it into a bigger file collecting related nodes.
 
 The file is converted into a subtree by `org-node--file-as-subtree',
 keeping its ID and other properties, its title, tags and contents.
-After pasting it into the target node and saving the target file,
-the source file is emptied, and you are asked whether to delete it.
-Then run `org-node-relocation-hook' with point on the new subtree."
+After pasting it into the target node, run `org-node-relocation-hook'
+with point on the new subtree and save the target file.  Then delete
+the source file, which honors `delete-by-moving-to-trash'."
   (interactive "*" org-mode)
   (org-node-cache-ensure)
   (let* ((source-buf (or (buffer-base-buffer) (current-buffer)))
@@ -2140,23 +2143,18 @@ Then run `org-node-relocation-hook' with point on the new subtree."
         (set-marker target nil)
         (org-paste-subtree level tree))
       (org-align-tags)
-      (save-buffer)
       (run-hooks 'org-node-relocation-hook)
-      ;; Only now that the new location is saved, empty the source.
+      (save-buffer)
+      ;; Only now that the new location is saved, remove the source.
+      (dolist (buf (buffer-list))
+        (when (eq (buffer-base-buffer buf) source-buf)
+          (kill-buffer buf)))
       (with-current-buffer source-buf
-        (without-restriction
-          (delete-region (point-min) (point-max)))
-        (save-buffer))
-      (if (y-or-n-p (format "Delete the now-empty file %s? "
-                            (abbreviate-file-name source-file)))
-          (progn
-            (dolist (buf (buffer-list))
-              (when (eq (buffer-base-buffer buf) source-buf)
-                (kill-buffer buf)))
-            (kill-buffer source-buf)
-            (delete-file source-file t))
-        (when org-node-stay-in-source-buffer
-          (switch-to-buffer source-buf))))))
+        (set-buffer-modified-p nil))
+      (kill-buffer source-buf)
+      (delete-file source-file t)
+      (message "Refiled %s into %s and deleted the file"
+               (abbreviate-file-name source-file) (org-mem-title node)))))
 
 
 ;;;; Commands 4: Renaming things
