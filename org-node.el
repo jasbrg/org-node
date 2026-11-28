@@ -72,6 +72,7 @@
 (declare-function consult--grep "ext:consult")
 (declare-function consult--grep-make-builder "ext:consult")
 (declare-function consult--ripgrep-make-builder "ext:consult")
+(declare-function org-align-tags "org")
 (declare-function org-at-heading-p "org")
 (declare-function org-back-to-heading "org")
 (declare-function org-back-to-heading-or-point-min "org")
@@ -79,6 +80,7 @@
 (declare-function org-capture-get "org-capture")
 (declare-function org-capture-put "org-capture")
 (declare-function org-collect-keywords "org")
+(declare-function org-current-level "org")
 (declare-function org-cut-subtree "org")
 (declare-function org-end-of-meta-data "org")
 (declare-function org-entry-end-position "org")
@@ -94,6 +96,7 @@
 (declare-function org-get-heading "org")
 (declare-function org-get-tags "org")
 (declare-function org-get-title "org")
+(declare-function org-get-valid-level "org")
 (declare-function org-id-add-location "org-id")
 (declare-function org-id-find "org-id")
 (declare-function org-id-get-create "org-id")
@@ -1959,37 +1962,201 @@ creation-date as more truthful or useful than today\\='s date.
 ;;;###autoload
 (defun org-node-refile ()
   "Prompt for a node and refile the tree at point into it.
-No support yet for refiling a whole file.
+
+If point is before the first heading, refile the whole file instead:
+the file-level node becomes a subtree in the chosen node, and the
+source file is deleted.
+See `org-node-refile-file' for details.
 
 Exiting the prompt with a blank input calls `org-node-extract-subtree'."
   (interactive "*" org-mode)
-  (when (org-before-first-heading-p)
-    ;; TODO: Support refiling a file.  Just implement
-    ;; `org-roam-demote-entire-buffer', call it and then proceed as normal.
-    ;; Then prompt to delete empty file left behind.
-    (user-error "`org-node-refile' only works on subtrees for now"))
-  (org-node-cache-ensure)
-  (let* ((org-node-blank-input-hint
-          (propertize "(extract to own file)" 'face 'completions-annotations))
-         (input (org-node-read-candidate "Refile into ID-node: " t)))
-    (if (string-blank-p input)
-        (org-node-extract-subtree)
-      (let ((node (or (gethash input org-node--candidate<>entry)
-                      (error "Node not found: %s" input)))
-            (source (point-marker)))
-        (org-node-goto node t) ;; NOTE: May or may not change current buffer
-        (forward-char)
-        (save-excursion
-          (with-current-buffer (marker-buffer source)
-            (goto-char source)
-            (org-cut-subtree)))
-        (org-paste-subtree)
-        (run-hooks 'org-node-relocation-hook)
-        (when org-node-stay-in-source-buffer
-          (switch-to-buffer (marker-buffer source)))
-        (set-marker source nil)))))
+  (if (org-before-first-heading-p)
+      (org-node-refile-file)
+    (org-node-cache-ensure)
+    (let* ((org-node-blank-input-hint
+            (propertize "(extract to own file)" 'face 'completions-annotations))
+           (input (org-node-read-candidate "Refile into ID-node: " t)))
+      (if (string-blank-p input)
+          (org-node-extract-subtree)
+        (org-back-to-heading t)
+        (let* ((node (or (gethash input org-node--candidate<>entry)
+                         (error "Node not found: %s" input)))
+               (source (point-marker))
+               (source-end (save-excursion (org-end-of-subtree t t)
+                                           (point-marker)))
+               target level)
+          (org-node-goto node t) ;; NOTE: May or may not change current buffer
+          (when (and (eq (current-buffer) (marker-buffer source))
+                     (<= source (point))
+                     (< (point) source-end))
+            (set-marker source-end nil)
+            (set-marker source nil)
+            (user-error "Cannot refile a subtree into itself"))
+          (setq level (org-node--child-level))
+          (setq target (org-node--end-of-node-subtree))
+          (save-excursion
+            (with-current-buffer (marker-buffer source)
+              (goto-char source)
+              (org-cut-subtree)))
+          (goto-char target)
+          (org-paste-subtree level)
+          (run-hooks 'org-node-relocation-hook)
+          (when org-node-stay-in-source-buffer
+            (switch-to-buffer (marker-buffer source)))
+          (set-marker target nil)
+          (set-marker source-end nil)
+          (set-marker source nil))))))
 
-
+(defun org-node--child-level ()
+  "Return the outline level for a new child of the entry at point."
+  (if (org-before-first-heading-p)
+      1
+    (save-excursion
+      (org-back-to-heading t)
+      (org-get-valid-level (org-current-level) 1))))
+
+(defun org-node--end-of-node-subtree ()
+  "Return a marker where to paste a new last child of the entry at point.
+If point is before the first heading, that is the end of the buffer."
+  (save-excursion
+    (if (org-before-first-heading-p)
+        (goto-char (point-max))
+      (org-back-to-heading t)
+      (org-end-of-subtree t t))
+    (unless (bolp) (insert "\n"))
+    (point-marker)))
+
+(defun org-node--file-as-subtree (&optional fallback-title)
+  "Return the contents of current buffer reformatted as one subtree.
+
+The result is a string holding a level-1 heading, made from the
+file-level node: #+title becomes the heading text, #+filetags become
+the heading\\='s tags, the file-level properties drawer becomes the
+heading\\='s properties drawer, and #+category becomes a CATEGORY
+property.  Everything else in the file follows as the body, with all
+pre-existing headings demoted by one level.
+
+If the file has no #+title, use FALLBACK-TITLE, or the file name.
+This is roughly the inverse of `org-node-extract-subtree'."
+  (let ((text (without-restriction (buffer-string)))
+        (fallback (or fallback-title
+                      (and (buffer-file-name (buffer-base-buffer))
+                           (file-name-base (buffer-file-name
+                                            (buffer-base-buffer))))
+                      (buffer-name)))
+        (case-fold-search t)
+        titles tags category drawer)
+    (with-temp-buffer
+      (insert text)
+      ;; Collect and remove the keywords that we turn into heading data.
+      (goto-char (point-min))
+      (let ((front-end (save-excursion
+                         (if (re-search-forward org-outline-regexp-bol nil t)
+                             (copy-marker (match-beginning 0))
+                           (point-max-marker)))))
+        (while (re-search-forward
+                (rx bol (* (any " \t")) "#+"
+                    (group (or "title" "filetags" "category")) ":"
+                    (* (any " \t")) (group (*? nonl)) (* (any " \t")) eol)
+                front-end t)
+          (let ((key (downcase (match-string 1)))
+                (val (match-string 2))
+                (beg (match-beginning 0)))
+            (delete-region beg (min (1+ (line-end-position)) (point-max)))
+            (pcase key
+              ("title" (push val titles))
+              ("filetags" (setq tags (append tags (split-string val "[: \t]+" t))))
+              ("category" (setq category val)))))
+        ;; Take the file-level properties drawer, which must come first,
+        ;; save for comments and blank lines.
+        (goto-char (point-min))
+        (while (and (< (point) front-end)
+                    (looking-at-p (rx (* (any " \t")) (or "# " "#\n" "\n"))))
+          (forward-line))
+        (when (looking-at (rx (* (any " \t")) ":PROPERTIES:" (* (any " \t")) eol))
+          (let ((beg (point)))
+            (unless (re-search-forward
+                     (rx bol (* (any " \t")) ":END:" (* (any " \t")) eol)
+                     front-end t)
+              (error "Missing :END: in file-level properties drawer"))
+            (setq drawer (buffer-substring beg (point)))
+            (delete-region beg (min (1+ (point)) (point-max))))))
+      (when category
+        (setq drawer
+              (if drawer
+                  (replace-regexp-in-string
+                   (rx bol (* (any " \t")) ":END:")
+                   (concat ":CATEGORY: " category "\n:END:")
+                   drawer t t)
+                (concat ":PROPERTIES:\n:CATEGORY: " category "\n:END:"))))
+      ;; Demote all pre-existing headings, so they nest under the new heading.
+      (goto-char (point-min))
+      (while (re-search-forward org-outline-regexp-bol nil t)
+        (goto-char (match-beginning 0))
+        (insert (if org-odd-levels-only "**" "*"))
+        (forward-line))
+      ;; Tidy whitespace at the edges of the body.
+      (goto-char (point-min))
+      (skip-chars-forward " \t\n")
+      (delete-region (point-min) (line-beginning-position))
+      (goto-char (point-max))
+      (skip-chars-backward " \t\n")
+      (delete-region (point) (point-max))
+      (let ((body (buffer-string))
+            (title (if titles (string-join (nreverse titles) " ") fallback)))
+        (concat "* " title
+                (if tags (concat " :" (string-join (delete-dups tags) ":") ":") "")
+                "\n"
+                (if drawer (concat drawer "\n") "")
+                (if (string-empty-p body) "" (concat body "\n")))))))
+
+;;;###autoload
+(defun org-node-refile-file ()
+  "Prompt for a node and refile the current file-level node into it.
+
+Useful to jot down a quick note in a file of its own, and later move
+it into a bigger file collecting related nodes.
+
+The file is converted into a subtree by `org-node--file-as-subtree',
+keeping its ID and other properties, its title, tags and contents.
+After pasting it into the target node, run `org-node-relocation-hook'
+with point on the new subtree and save the target file.  Then delete
+the source file, which honors `delete-by-moving-to-trash'."
+  (interactive "*" org-mode)
+  (org-node-cache-ensure)
+  (let* ((source-buf (or (buffer-base-buffer) (current-buffer)))
+         (source-file (or (buffer-file-name source-buf)
+                          (user-error "Buffer is not visiting a file"))))
+    (with-current-buffer source-buf (save-buffer))
+    (let* ((tree (with-current-buffer source-buf
+                   (org-node--file-as-subtree)))
+           (input (org-node-read-candidate "Refile this file into ID-node: "))
+           (node (or (gethash input org-node--candidate<>entry)
+                     (user-error "Node not found: %s" input)))
+           (source-truename (file-truename source-file)))
+      (when (equal (file-truename (org-mem-entry-file node)) source-truename)
+        (user-error "Cannot refile a file into a node inside itself"))
+      (org-node-goto node t) ;; NOTE: May or may not change current buffer
+      (let ((level (org-node--child-level))
+            (target (org-node--end-of-node-subtree)))
+        (goto-char target)
+        (set-marker target nil)
+        (org-paste-subtree level tree))
+      (org-align-tags)
+      (run-hooks 'org-node-relocation-hook)
+      (save-buffer)
+      ;; Only now that the new location is saved, remove the source.
+      (dolist (buf (buffer-list))
+        (when (eq (buffer-base-buffer buf) source-buf)
+          (kill-buffer buf)))
+      (with-current-buffer source-buf
+        (set-buffer-modified-p nil))
+      (kill-buffer source-buf)
+      (delete-file source-file t)
+      (message "Refiled %s into %s and deleted the file"
+               (abbreviate-file-name source-file) (org-mem-title node)))))
+
+
 ;;;; Commands 4: Renaming things
 
 (defcustom org-node-renames-allowed-dirs nil
