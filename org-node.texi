@@ -77,13 +77,13 @@ Appendix
 * Appendix I Rosetta stone::
 * Appendix II How to rollback::
 * Appendix III Random tips::
-* Appendix IV What are @samp{ROAM_REFS}?::
+* Appendix IV What are @samp{REFS}?::
 
 Appendix III: Random tips
 
 * Fix export to HTML::
 
-Appendix IV: What are @samp{ROAM_REFS}?
+Appendix IV: What are @samp{REFS}?
 
 * What's it actually used for?::
 * Citations::
@@ -510,9 +510,9 @@ Type @code{C-c C-c} to apply the changes
 @node Let org-open-at-point detect refs
 @section Let org-open-at-point detect refs
 
-(For background@comma{} see @ref{Appendix IV What are @samp{ROAM_REFS}?, , What are ROAM@math{_REFS}?} at the end of this README@.)
+(For background@comma{} see @ref{Appendix IV What are @samp{REFS}?, , What are REFS?} at the end of this README@.)
 
-Say there's a link to a web URL@comma{} and you've forgotten you also have a node listing that exact URL in its @samp{ROAM_REFS} property.
+Say there's a link to a web URL@comma{} and you've forgotten you also have a node listing that exact URL in its @samp{REFS} property.
 
 Wouldn't it be nice if@comma{} clicking on that link@comma{} you automatically visit that node first instead of being sent to the web?  Here you go:
 
@@ -750,7 +750,7 @@ Thus@comma{} fundamentally@comma{} any "journal" or "dailies" software are just 
 * Appendix I Rosetta stone::
 * Appendix II How to rollback::
 * Appendix III Random tips::
-* Appendix IV What are @samp{ROAM_REFS}?::
+* Appendix IV What are @samp{REFS}?::
 @end menu
 
 @node Appendix I Rosetta stone
@@ -837,10 +837,10 @@ API cheatsheet between org-roam and org-node.
 @item Get outline-path
 @tab @samp{(org-roam-node-olp NODE)}
 @tab @samp{(org-mem-entry-olpath NODE)}
-@item Get @samp{ROAM_REFS}
+@item Get @samp{REFS}
 @tab @samp{(org-roam-node-refs NODE)}
 @tab @samp{(org-mem-entry-roam-refs NODE)}
-@item Get @samp{ROAM_ALIASES}
+@item Get @samp{ALIASES}
 @tab @samp{(org-roam-node-aliases NODE)}
 @tab @samp{(org-mem-entry-roam-aliases NODE)}
 @item Get @samp{ROAM_EXCLUDE}
@@ -919,16 +919,16 @@ Good news@comma{} upstream fixed the root of the issue in 5e9953fa0!  Update Org
 (setq org-html-prefer-user-labels t)
 @end example
 
-@node Appendix IV What are @samp{ROAM_REFS}?
-@section Appendix IV: What are @samp{ROAM_REFS}?
+@node Appendix IV What are @samp{REFS}?
+@section Appendix IV: What are @samp{REFS}?
 
-Here's the start of one of my note files.  Note the @samp{:ROAM_REFS:} line.
+Here's the start of one of my note files.  Note the @samp{:REFS:} line.
 
 @example
 :PROPERTIES:
 :CREATED:  [2023-09-11 Mon 12:00]
 :ID:       3bf9opc0tik0
-:ROAM_REFS: https://www.greaterwrong.com/s/pFatcKW3JJhTSxqAF https://mindingourway.com/guilt/
+:REFS: https://www.greaterwrong.com/s/pFatcKW3JJhTSxqAF https://mindingourway.com/guilt/
 :END:
 #+filetags: :pub:
 #+options: toc:t
@@ -941,7 +941,7 @@ Takeaways from Nate Soares' excellent "Replacing Guilt" series.
 
 An explanation: think of them as like IDs.  While org-node is built around the ID property because it acts as a singular identifier@comma{} the concept can be generalized.
 
-In another universe@comma{} @samp{ROAM_REFS} might have been called @samp{EXTRA_IDS} because in many ways it is just a list of additional IDs for the same node.
+In another universe@comma{} @samp{REFS} might have been called @samp{EXTRA_IDS} because in many ways it is just a list of additional IDs for the same node.
 
 For performance reasons@comma{} not just any string of text is accepted -- it must have valid links per Org syntax@comma{} such as @samp{[[https://gnu.org][GNU Website]]} or @samp{https://gnu.org}.  That is because the @uref{https://github.com/meedstrom/org-mem, org-mem} library searches for links anyway in all body text@comma{} making it cheap to see after-the-fact where else this same "extra ID" may have been mentioned@comma{} and generate a backlink!
 
@@ -960,6 +960,6 @@ People often use it to write notes about a specific web-page or PDF file@comma{}
 @node Citations
 @subsection Citations
 
-As a special case@comma{} citation keys such as "@@ioannidis2005" also work in @samp{ROAM_REFS}@comma{} corresponding to Org citations like @samp{[cite:@@ioannidis2005]}.
+As a special case@comma{} citation keys such as "@@ioannidis2005" also work in @samp{REFS}@comma{} corresponding to Org citations like @samp{[cite:@@ioannidis2005]}.
 
 @bye

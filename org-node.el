@@ -711,7 +711,7 @@ used as INITIAL-INPUT in `completing-read'."
 ;;;; The cache mode
 
 (defun org-node--let-refs-be-aliases (entry)
-  "Add ROAM_REFS of ENTRY as extra minibuffer completions."
+  "Add REFS of ENTRY as extra minibuffer completions."
   (when (and (org-mem-entry-id entry)
              (funcall org-node-filter-fn entry))
     (dolist (ref (org-mem-entry-roam-refs entry))
@@ -2481,7 +2481,7 @@ user quits, do not apply any modifications."
 
 Useful to see how many times you\\='ve inserted a link that is very
 similar to another link, but not identical, so that perhaps only
-one of them is associated with a ROAM_REFS property."
+one of them is associated with a REFS property."
   (interactive)
   (require 'org-mem-list)
   (let ((entries
@@ -2756,7 +2756,7 @@ as \"%20\", wrap VALUE in quotes if it has spaces."
 
 ;;;###autoload
 (defun org-node-add-alias (alias &optional interactive)
-  "Add ALIAS to ROAM_ALIASES in entry at `org-node-nearest-relevant'.
+  "Add ALIAS to ALIASES in entry at `org-node-nearest-relevant'.
 If INTERACTIVE, and ALIAS exists somewhere, prompt for confirmation."
   (interactive "sAlias: \np" org-mode)
   (setq alias (string-trim alias))
@@ -2765,11 +2765,11 @@ If INTERACTIVE, and ALIAS exists somewhere, prompt for confirmation."
               (not existing-id)
               (y-or-n-p (format "Alias \"%s\" exists on ID \"%s\", really add here too? "
                                 alias existing-id)))
-      (org-node--add-to-property-keep-space "ROAM_ALIASES" alias))))
+      (org-node--add-to-property-keep-space "ALIASES" alias))))
 
 ;;;###autoload
 (defun org-node-add-ref (ref)
-  "Add REF to ROAM_REFS in entry at `org-node-nearest-relevant'."
+  "Add REF to REFS in entry at `org-node-nearest-relevant'."
   (interactive
    (list (completing-read "Add ref: " (org-node--list-known-raw-links)
                           nil nil nil 'org-node-link-hist))
@@ -2780,7 +2780,7 @@ If INTERACTIVE, and ALIAS exists somewhere, prompt for confirmation."
              (not (string-match-p org-element-citation-prefix-re ref)))
     ;; If it is a link, ensure it is enclosed in brackets
     (setq ref (concat "[[" (string-trim ref (rx "[[") (rx "]]")) "]]")))
-  (org-node--add-to-property-keep-space "ROAM_REFS" ref))
+  (org-node--add-to-property-keep-space "REFS" ref))
 
 ;;;;; Tags
 
@@ -3279,7 +3279,7 @@ Designed for `completion-at-point-functions'."
   "Designed for `org-open-at-point-functions'.
 
 For the link at point, if there exists an ID-node that has
-the same link in its ROAM_REFS property, visit that node rather than
+the same link in its REFS property, visit that node rather than
 following the link normally.
 
 If already visiting that node, then follow the link normally."
@@ -3712,7 +3712,7 @@ As a side effect, it can be used without the rest of org-roam."
 ;; wish to yank something like [cite:... @key1 ... @key2 ...].
 ;; DEPRECATED 2026-03-01
 (defun org-node-add-refs ()
-  "Add link(s) to ROAM_REFS in in entry at `org-node-nearest-relevant'."
+  "Add link(s) to REFS in in entry at `org-node-nearest-relevant'."
   (interactive () org-mode)
   (let* ((links (org-node--list-known-raw-links))
          (refs (completing-read-multiple
