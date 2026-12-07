@@ -337,9 +337,9 @@ This can be a power-tool for mass edits.  Say you want to rename some Org tag =:
 
 ** Let org-open-at-point detect refs
 
-(For background, see [[#appendix-iv-what-are-roam_refs][What are ROAM_REFS?]] at the end of this README.)
+(For background, see [[#appendix-iv-what-are-refs][What are REFS?]] at the end of this README.)
 
-Say there's a link to a web URL, and you've forgotten you also have a node listing that exact URL in its =ROAM_REFS= property.
+Say there's a link to a web URL, and you've forgotten you also have a node listing that exact URL in its =REFS= property.
 
 Wouldn't it be nice if, clicking on that link, you automatically visit that node first instead of being sent to the web?  Here you go:
 
@@ -474,37 +474,37 @@ Thus, fundamentally, any "journal" or "dailies" software are just operating on a
 
 API cheatsheet between org-roam and org-node.
 
-| Action                                  | org-roam                        | org-node                                     |
-|-----------------------------------------+---------------------------------+----------------------------------------------|
-| Get ID near point                       | =(org-roam-id-at-point)=          | =(org-entry-get-with-inheritance "ID")=        |
-| Get node at point                       | =(org-roam-node-at-point)=        | =(org-node-at-point)=                          |
-| Prompt user to pick a node              | =(org-roam-node-read)=            | =(org-node-read)=                              |
-| Get node by ID                          |                                 | =(org-mem-entry-by-id ID)=                     |
-| Get list of files                       | =(org-roam-list-files)=           | =(org-mem-all-files)=                          |
-| Get backlink objects                    | =(org-roam-backlinks-get NODE)=   | =(org-mem-id-links-to-entry NODE)=             |
-| Get reflink objects                     | =(org-roam-reflinks-get NODE)=    | =(org-mem-roam-reflinks-to-entry NODE)=        |
-| Get title                               | =(org-roam-node-title NODE)=      | =(org-mem-entry-title NODE)=                   |
-| Get title of file where NODE is         | =(org-roam-node-file-title NODE)= | =(org-mem-file-title NODE)=                    |
-| Get title /or/ name of file where NODE is |                                 | =(org-mem-file-title-or-basename NODE)=        |
-| Get full path to file where NODE is     | =(org-roam-node-file NODE)=       | =(org-mem-entry-file NODE)=                    |
-| Get ID                                  | =(org-roam-node-id NODE)=         | =(org-mem-entry-id NODE)=                      |
-| Get tags                                | =(org-roam-node-tags NODE)=       | =(org-mem-entry-tags NODE)=                    |
-| Get tags (local only)                   |                                 | =(org-mem-entry-tags-local NODE)=              |
-| Get tags (inherited only)               |                                 | =(org-mem-entry-tags-inherited NODE)=          |
-| Get outline level                       | =(org-roam-node-level NODE)=      | =(org-mem-entry-level NODE)=                   |
-| Get char position                       | =(org-roam-node-point NODE)=      | =(org-mem-entry-pos node)=                     |
-| Get line number                         |                                 | =(org-mem-entry-lnum NODE)=                    |
-| Get properties                          | =(org-roam-node-properties NODE)= | =(org-mem-entry-properties NODE)=              |
-| Get subtree TODO state                  | =(org-roam-node-todo NODE)=       | =(org-mem-entry-todo-state NODE)=              |
-| Get subtree SCHEDULED                   | =(org-roam-node-scheduled NODE)=  | =(org-mem-entry-scheduled NODE)=               |
-| Get subtree DEADLINE                    | =(org-roam-node-deadline NODE)=   | =(org-mem-entry-deadline NODE)=                |
-| Get subtree CLOSED                      |                                 | =(org-mem-entry-closed NODE)=                  |
-| Get subtree priority                    | =(org-roam-node-priority NODE)=   | =(org-mem-entry-priority NODE)=                |
-| Get outline-path                        | =(org-roam-node-olp NODE)=        | =(org-mem-entry-olpath NODE)=                  |
-| Get =ROAM_REFS=                           | =(org-roam-node-refs NODE)=       | =(org-mem-entry-roam-refs NODE)=               |
-| Get =ROAM_ALIASES=                        | =(org-roam-node-aliases NODE)=    | =(org-mem-entry-roam-aliases NODE)=            |
-| Get =ROAM_EXCLUDE=                        |                                 | =(org-mem-entry-property "ROAM_EXCLUDE" NODE)= |
-| Ensure fresh data                       | =(org-roam-db-sync)=              | =(org-node-cache-ensure t t)=                  |
+| Action                                    | org-roam                          | org-node                                       |
+|-------------------------------------------+-----------------------------------+------------------------------------------------|
+| Get ID near point                         | =(org-roam-id-at-point)=          | =(org-entry-get-with-inheritance "ID")=        |
+| Get node at point                         | =(org-roam-node-at-point)=        | =(org-node-at-point)=                          |
+| Prompt user to pick a node                | =(org-roam-node-read)=            | =(org-node-read)=                              |
+| Get node by ID                            |                                   | =(org-mem-entry-by-id ID)=                     |
+| Get list of files                         | =(org-roam-list-files)=           | =(org-mem-all-files)=                          |
+| Get backlink objects                      | =(org-roam-backlinks-get NODE)=   | =(org-mem-id-links-to-entry NODE)=             |
+| Get reflink objects                       | =(org-roam-reflinks-get NODE)=    | =(org-mem-roam-reflinks-to-entry NODE)=        |
+| Get title                                 | =(org-roam-node-title NODE)=      | =(org-mem-entry-title NODE)=                   |
+| Get title of file where NODE is           | =(org-roam-node-file-title NODE)= | =(org-mem-file-title NODE)=                    |
+| Get title /or/ name of file where NODE is |                                   | =(org-mem-file-title-or-basename NODE)=        |
+| Get full path to file where NODE is       | =(org-roam-node-file NODE)=       | =(org-mem-entry-file NODE)=                    |
+| Get ID                                    | =(org-roam-node-id NODE)=         | =(org-mem-entry-id NODE)=                      |
+| Get tags                                  | =(org-roam-node-tags NODE)=       | =(org-mem-entry-tags NODE)=                    |
+| Get tags (local only)                     |                                   | =(org-mem-entry-tags-local NODE)=              |
+| Get tags (inherited only)                 |                                   | =(org-mem-entry-tags-inherited NODE)=          |
+| Get outline level                         | =(org-roam-node-level NODE)=      | =(org-mem-entry-level NODE)=                   |
+| Get char position                         | =(org-roam-node-point NODE)=      | =(org-mem-entry-pos node)=                     |
+| Get line number                           |                                   | =(org-mem-entry-lnum NODE)=                    |
+| Get properties                            | =(org-roam-node-properties NODE)= | =(org-mem-entry-properties NODE)=              |
+| Get subtree TODO state                    | =(org-roam-node-todo NODE)=       | =(org-mem-entry-todo-state NODE)=              |
+| Get subtree SCHEDULED                     | =(org-roam-node-scheduled NODE)=  | =(org-mem-entry-scheduled NODE)=               |
+| Get subtree DEADLINE                      | =(org-roam-node-deadline NODE)=   | =(org-mem-entry-deadline NODE)=                |
+| Get subtree CLOSED                        |                                   | =(org-mem-entry-closed NODE)=                  |
+| Get subtree priority                      | =(org-roam-node-priority NODE)=   | =(org-mem-entry-priority NODE)=                |
+| Get outline-path                          | =(org-roam-node-olp NODE)=        | =(org-mem-entry-olpath NODE)=                  |
+| Get =REFS=                                | =(org-roam-node-refs NODE)=       | =(org-mem-entry-roam-refs NODE)=               |
+| Get =ALIASES=                             | =(org-roam-node-aliases NODE)=    | =(org-mem-entry-roam-aliases NODE)=            |
+| Get =ROAM_EXCLUDE=                        |                                   | =(org-mem-entry-property "ROAM_EXCLUDE" NODE)= |
+| Ensure fresh data                         | =(org-roam-db-sync)=              | =(org-node-cache-ensure t t)=                  |
 
 ** Appendix II: How to rollback
 :PROPERTIES:
@@ -565,18 +565,18 @@ Good news, upstream fixed the root of the issue in 5e9953fa0!  Update Org to 9.7
 
 : (setq org-html-prefer-user-labels t)
 
-** Appendix IV: What are =ROAM_REFS=?
+** Appendix IV: What are =REFS=?
 :PROPERTIES:
 :CUSTOM_ID: appendix-iv-what-are-roam_refs
 :END:
 
-Here's the start of one of my note files.  Note the =:ROAM_REFS:= line.
+Here's the start of one of my note files.  Note the =:REFS:= line.
 
 #+begin_src org
 :PROPERTIES:
 :CREATED:  [2023-09-11 Mon 12:00]
 :ID:       3bf9opc0tik0
-:ROAM_REFS: https://www.greaterwrong.com/s/pFatcKW3JJhTSxqAF https://mindingourway.com/guilt/
+:REFS: https://www.greaterwrong.com/s/pFatcKW3JJhTSxqAF https://mindingourway.com/guilt/
 :END:
 ,#+filetags: :pub:
 ,#+options: toc:t
@@ -589,7 +589,7 @@ Takeaways from Nate Soares' excellent "Replacing Guilt" series.
 
 An explanation: think of them as like IDs.  While org-node is built around the ID property because it acts as a singular identifier, the concept can be generalized.
 
-In another universe, =ROAM_REFS= might have been called =EXTRA_IDS= because in many ways it is just a list of additional IDs for the same node.
+In another universe, =REFS= might have been called =EXTRA_IDS= because in many ways it is just a list of additional IDs for the same node.
 
 For performance reasons, not just any string of text is accepted -- it must have valid links per Org syntax, such as =[[https://gnu.org][GNU Website]]= or =https://gnu.org=.  That is because the [[https://github.com/meedstrom/org-mem][org-mem]] library searches for links anyway in all body text, making it cheap to see after-the-fact where else this same "extra ID" may have been mentioned, and generate a backlink!
 
@@ -601,4 +601,4 @@ People often use it to write notes about a specific web-page or PDF file, and ca
 
 *** Citations
 
-As a special case, citation keys such as "@ioannidis2005" also work in =ROAM_REFS=, corresponding to Org citations like =[cite:@ioannidis2005]=.
+As a special case, citation keys such as "@ioannidis2005" also work in =REFS=, corresponding to Org citations like =[cite:@ioannidis2005]=.
