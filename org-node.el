@@ -2144,7 +2144,6 @@ the source file, which honors `delete-by-moving-to-trash'."
   (let* ((source-buf (or (buffer-base-buffer) (current-buffer)))
          (source-file (or (buffer-file-name source-buf)
                           (user-error "Buffer is not visiting a file"))))
-    (with-current-buffer source-buf (save-buffer))
     (let* ((tree (with-current-buffer source-buf
                    (org-node--file-as-subtree)))
            (input (org-node-read-candidate "Refile this file into ID-node: "))
@@ -2169,9 +2168,32 @@ the source file, which honors `delete-by-moving-to-trash'."
       (with-current-buffer source-buf
         (set-buffer-modified-p nil))
       (kill-buffer source-buf)
-      (delete-file source-file t)
-      (message "Refiled %s into %s and deleted the file"
-               (abbreviate-file-name source-file) (org-mem-title node)))))
+      ;; The content is already safe in the target, so a failure to delete
+      ;; the source must not abort with an error.  On macOS, `unlink' can
+      ;; spuriously fail with "Attribute not found" (ENOATTR) on a file that
+      ;; was just written; retrying once after a moment usually works.
+      (let ((deleted (org-node--try-delete-file source-file)))
+        (if deleted
+            (message "Refiled %s into %s and deleted the file"
+                     (abbreviate-file-name source-file) (org-mem-title node))
+          (message "Refiled %s into %s, but could not delete the file; delete it manually"
+                   (abbreviate-file-name source-file) (org-mem-title node)))))))
+
+(defun org-node--try-delete-file (file)
+  "Delete FILE, honoring `delete-by-moving-to-trash'.
+On failure, retry after a moment, then once more with the file
+permanently deleted if moving to trash fails.  Return non-nil if the file
+is gone, and never signal a file error."
+  (catch 'done
+    (dolist (attempt '(retry trash-fallback))
+      (condition-case err
+          (progn (delete-file file (not (eq attempt 'trash-fallback)))
+                 (throw 'done t))
+        (file-error
+         (lwarn 'org-node :warning "Failed to delete %s: %s"
+                file (error-message-string err))
+         (sit-for 0.3))))
+    (not (file-exists-p file))))
 
 
 ;;;; Commands 4: Renaming things
