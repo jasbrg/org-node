@@ -961,7 +961,10 @@ A title like \"Löb\\='s Theorem\" becomes \"lobs-theorem\".
 
 Diacritical marks U+0300 to U+0331 are stripped \(mostly used with Latin
 alphabets).  Also stripped are all glyphs not categorized in Unicode as
-\\+`alphanumeric', such as punctuation and emoji."
+\\+`alphanumeric', such as punctuation and emoji.
+
+A hyphen that begins or ends TITLE is kept, so that a note about the
+suffix \"-logy\" does not share a filename with one titled \"logy\"."
   (require 'ol)
   (thread-last title
                (org-link-display-format)
@@ -970,13 +973,10 @@ alphabets).  Also stripped are all glyphs not categorized in Unicode as
                (concat)
                (string-glyph-compose)
                (downcase)
+               (replace-regexp-in-string "/" " ")
+               (replace-regexp-in-string "[^[:alnum:][:space:]-]" "")
                (string-trim)
-               (replace-regexp-in-string "[[:space:]]+" "-")
-               (replace-regexp-in-string "[^[:alnum:]\\/-]" "")
-               (replace-regexp-in-string "\\/" "-")
-               (replace-regexp-in-string "--*" "-")
-               (replace-regexp-in-string "^-" "")
-               (replace-regexp-in-string "-$" "")))
+               (replace-regexp-in-string "[[:space:]-]+" "-")))
 
 ;; Hacking on the above?  Some useful test cases!
 
@@ -989,6 +989,8 @@ alphabets).  Also stripped are all glyphs not categorized in Unicode as
 ;; (org-node-slugify-for-web "Amnesic recentf? Solution: Run kill-emacs-hook every 2 minutes.")
 ;; (org-node-slugify-for-web "Slimline/\"pizza box\" computer chassis")
 ;; (org-node-slugify-for-web "#emacs")
+;; (org-node-slugify-for-web "-logy")
+;; (org-node-slugify-for-web "bio-")
 ;; (org-node-slugify-for-web "칹え🐛")
 
 (defun org-node--root-dirs (file-list)
